@@ -1,0 +1,56 @@
+name: Build audio engines
+on:
+  push:
+    paths: ['packaging/engine.sh', 'packaging/runtime.py', 'packaging/ffmpeg.sh', '.github/workflows/engines.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ffmpeg:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y gcc-mingw-w64-x86-64
+      - run: bash packaging/ffmpeg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: converter
+          path: payload
+  audiowmark:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Fetch sources
+        run: |
+          New-Item -ItemType Directory payload/sources -Force
+          function Get-VerifiedSource($url,$path,$sha) {
+            curl.exe -fsSL --retry 4 $url -o $path
+            if ((Get-FileHash $path).Hash -ne $sha) { throw "Hash mismatch: $path" }
+          }
+          Get-VerifiedSource https://codeload.github.com/swesterfeld/audiowmark/tar.gz/refs/tags/0.6.5 payload/sources/audiowmark-0.6.5.tar.gz 63A87A512FD58A3179AE953D07B80451A76B93EC2C9454F83BB787A690B48DC0
+          Get-VerifiedSource https://deb.debian.org/debian/pool/main/z/zita-resampler/zita-resampler_1.11.2.orig.tar.xz payload/sources/zita-resampler-1.11.2.tar.xz AA5C54E696069AF26F3F1FED4A963113CC1237CDDFD57AE5842ABCB1ACD5492C
+      - name: Set up Cygwin
+        run: |
+          $mirror = "https://mirrors.kernel.org/sourceware/cygwin"
+          curl.exe -fsSL --retry 4 "$mirror/x86_64/setup.xz" -o setup.xz
+          curl.exe -fsSL --retry 4 https://cygwin.com/setup-x86_64.exe -o setup.exe
+          $p = Start-Process -Wait -PassThru -FilePath .\setup.exe -ArgumentList "-q -B -n -N -d -R C:\awcyg -s $mirror -l C:\awcache -P gcc-g++,libfftw3-devel,libsndfile-devel,libgcrypt-devel,libmpg123-devel"
+          if ($p.ExitCode -ne 0) { Get-Content C:\awcyg\var\log\setup.log -Tail 25; throw "Cygwin setup failed" }
+      - name: Compile and collect sources
+        run: |
+          C:\awcyg\bin\bash.exe packaging/engine.sh
+          if ($LASTEXITCODE) { throw 'Compilation failed' }
+          python -m pip install pefile==2024.8.26
+          python packaging/runtime.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine
+          path: payload
+
