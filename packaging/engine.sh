@@ -13,7 +13,7 @@ z=../../zita-resampler-1.11.2/source
 for f in *.cc "$z"/*.cc; do
     case "$f" in test*|hlsoutputstream.cc) continue ;; esac
     echo "$f"
-done | xargs -n1 -P4 g++ -std=gnu++17 -O2 -pthread -I. -I"$z" -include cstdint -include cstring -include algorithm -c
+done | xargs -n1 -P4 g++ -D_GNU_SOURCE -std=gnu++17 -O2 -pthread -I. -I"$z" -include cstdint -include cstring -include algorithm -c
 g++ -s -pthread -o "$r/payload/bin/audiowmark.exe" *.o -lsndfile -lfftw3f -lfftw3 -lgcrypt -lmpg123
 cd "$r"
 cygcheck -c -d > payload/sources/installed.txt

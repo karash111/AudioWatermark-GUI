@@ -47,8 +47,13 @@ for pkg, filename in installed.items():
         continue
     missing -= dlls
     print(pkg, filename, dlls, flush=True)
-    stanza = next(s for s in re.split(r"(?m)^version: ", records[pkg]) if
-                  any(Path(p).name == Path(filename).name for p in re.findall(r"(?m)^install: (\S+)", s)))
+    versions = re.split(r"(?m)^version: ", records[pkg])[1:]
+    matches = [s for s in versions if Path(filename).name.startswith(
+        pkg + "-" + s.splitlines()[0].strip() + ".tar.") or
+        Path(filename).name.startswith(pkg + "-" + s.splitlines()[0].strip() + "-x86_64.tar.")]
+    if not matches:
+        raise ValueError(f"Unknown package {pkg}: {filename}")
+    stanza = matches[0]
     src, size, digest = re.search(r"(?m)^source: (\S+) (\d+) (\w+)", stanza).groups()
     archive = sources / Path(src).name
     if not archive.exists():
