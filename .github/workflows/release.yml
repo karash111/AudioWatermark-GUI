@@ -1,0 +1,65 @@
+name: Windows offline installer
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml', 'packaging/stage.py', 'packaging/build.ps1']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51025501678
+          name: converter
+          path: payload
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51025501678
+          name: engine
+          path: payload
+      - name: Test both tools, package and verify the installed copy
+        run: ./packaging/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: release/
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: release
+      - name: Publish tested artifacts together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS
+          gh release create v4.1.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Audio Watermark GUI 4.1.1 · Windows x64 离线安装版" \
+            --notes "普通用户只需下载 **AudioWatermark-4.1.1-win64-setup.exe**，安装后自动检查音频水印读写。无需安装 Python 或配置音频引擎。安装程序未签名，请核对 SHA256SUMS。网盘上传为可选功能，需另配 rclone。
+
+          **开发者附件**：tools.zip 包含独立引擎与 DLL，sources.zip 包含对应音频组件源码、许可证及构建脚本。前端源码见下方 Source code。请保管好自己生成的密钥。
+
+          水印由 Stefan Westerfeld 等开发的 [audiowmark](https://github.com/swesterfeld/audiowmark) 提供（GPL-3.0-or-later），转码使用 [FFmpeg](https://ffmpeg.org/)（LGPL v3+）和 [LAME](https://lame.sourceforge.io/)。[对应源码](https://github.com/karash111/AudioWatermark-GUI/releases/download/v4.1.1/AudioWatermark-4.1.1-sources.zip) · [第三方声明](https://github.com/karash111/AudioWatermark-GUI/blob/v4.1.1/THIRD_PARTY.md)" \
+            *.exe *.zip SHA256SUMS

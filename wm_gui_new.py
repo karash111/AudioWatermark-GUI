@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Audio Watermark GUI — 批量音频水印桌面工具 v4.1"""
-import os, threading, subprocess, zipfile, re, queue
+"""Audio Watermark GUI — 批量音频水印桌面工具 v4.1.1"""
+import sys, os, threading, subprocess, zipfile, re, queue
 from tkinter import Canvas
 from watermark import DATA, DEFAULT_KEY, component, detect, embed, ensure_key, hex_to_name, read_names
 from pathlib import Path
@@ -756,6 +756,24 @@ class App:
 
 def main():
     app = App()
+    if sys.argv[1:] == ["--self-test"]:
+        import tempfile
+        from watermark import FFMPEG, run, name_to_hex
+        app.root.withdraw()
+        app.root.update()
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                source = Path(td) / "原始音频.wav"
+                run(FFMPEG, "-f", "lavfi", "-i", "anoisesrc=d=60:r=44100:a=0.2:seed=101", source)
+                key = ensure_key()
+                for ext in ("wav", "flac", "mp3"):
+                    out = Path(td) / ("水印样本." + ext)
+                    embed(source, out, "测试测试", key)
+                    if detect(out, key) != name_to_hex("测试测试"):
+                        raise RuntimeError(f"{ext} 回读失败")
+        finally:
+            app.root.destroy()
+        return
     app.root.mainloop()
 
 if __name__ == "__main__":

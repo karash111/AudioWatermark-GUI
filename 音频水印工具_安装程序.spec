@@ -23,7 +23,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='音频水印工具_安装程序',
+    name='AudioWatermark-4.1.1-win64-setup',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

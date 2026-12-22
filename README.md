@@ -1,14 +1,20 @@
 # Audio Watermark GUI
 
-Windows 桌面前端与批处理工具 · v4.1.0 · [GPL-3.0-or-later](LICENSE)
+Windows 桌面前端与批处理工具 · v4.1.1 · [GPL-3.0-or-later](LICENSE)
 
 本项目通过命令行调用 Stefan Westerfeld 的 [audiowmark](https://github.com/swesterfeld/audiowmark) 嵌入和检测水印，通过 [FFmpeg](https://ffmpeg.org/) 转码。仓库提供图形界面、名单编码、任务管理、结果校验、打包和可选上传功能。它是独立维护的前端，与上游项目无隶属关系。
 
-**下载说明**　首版仅发布源码。运行前需要自行准备音频引擎和运行库，详见[Windows 依赖与上游说明](THIRD_PARTY.md)。
+## 下载安装
+
+**[下载 Windows x64 离线安装程序](https://github.com/karash111/AudioWatermark-GUI/releases/download/v4.1.1/AudioWatermark-4.1.1-win64-setup.exe)**
+
+下载后运行安装程序，选择安装目录，等待读写自检完成即可。无需配置 Python、编译器或音频运行库。安装程序未签名，请从 [GitHub Releases](https://github.com/karash111/AudioWatermark-GUI/releases/tag/v4.1.1) 获取并对照 SHA256SUMS 核验。另提供 [audiowmark.exe、ffmpeg.exe 和 DLL 压缩包](https://github.com/karash111/AudioWatermark-GUI/releases/download/v4.1.1/AudioWatermark-4.1.1-tools.zip)。
+
+本程序使用 [FFmpeg](https://ffmpeg.org/)（LGPL v3 或更高版本）和 audiowmark（GPL v3 或更高版本）。[对应音频源码](https://github.com/karash111/AudioWatermark-GUI/releases/download/v4.1.1/AudioWatermark-4.1.1-sources.zip) · [来源、许可和构建说明](THIRD_PARTY.md)
 
 Windows 批量音频水印工具。按名单为每段音频生成带标识的副本，可导出 WAV、MP3、FLAC，支持桌面检测、分层 ZIP 和可选的 rclone 上传。生成后自动回读，未匹配预期标识的文件不会作为成功结果交付。
 
-## 运行
+## 从源码运行（仅开发者需要）
 
 在 Windows 上使用自带 Tk 的 Python 3.11 或更高版本。本次测试使用 Python 3.13。解压后在项目目录运行以下命令。
 
@@ -17,7 +23,7 @@ python -m pip install -r requirements.txt
 python wm_gui_new.py
 ```
 
-需要另外准备 audiowmark.exe、ffmpeg.exe 和对应的运行库。将它们放在同一个目录中，优先读取源码旁的 bin，若该目录不存在则读取 %LOCALAPPDATA%\AudioWatermark\bin。打包版优先检查 _internal\bin。本项目不附带这些二进制文件。audiowmark 需要支持 gen-key、add、get，输出形如 pattern 时间 32位十六进制标识 同步分数 误差。FFmpeg 需要支持 libmp3lame、FLAC 和 PCM。
+需要另外准备 audiowmark.exe、ffmpeg.exe 和对应的运行库。将它们放在同一个目录中，优先读取源码旁的 bin，若该目录不存在则读取 %LOCALAPPDATA%\AudioWatermark\bin。打包版优先检查 _internal\bin。Git 源码树不附带二进制文件，安装版已内置。audiowmark 需要支持 gen-key、add、get，输出形如 pattern 时间 32位十六进制标识 同步分数 误差。FFmpeg 需要支持 libmp3lame、FLAC 和 PCM。
 
 ## 批量生成
 
@@ -44,12 +50,13 @@ python batch_wm.py -f names.txt -a song.wav music.mp3 -o results --format flac -
 
 ```powershell
 python -m unittest -v test_watermark
-python -m pip install "pyinstaller>=6.11,<7"
+python -m pip install pyinstaller==6.22.3 zstandard==0.25.0
 python -m PyInstaller --clean AudioWatermark.spec
+python packaging/stage.py
 python -m PyInstaller --clean 音频水印工具_安装程序.spec
 ```
 
-缺少外部引擎时音频集成测试会跳过。安装器会包含构建时 dist\AudioWatermark 目录下的文件，请在干净目录中构建。默认配置不打包音频引擎、密钥或 rclone。目标电脑需自行准备上述音频依赖。
+打包前先按 [第三方构建说明](THIRD_PARTY.md) 准备 payload 目录。安装器会包含整个 dist/AudioWatermark 目录，请使用干净的工作区。不要放入密钥、名单或私人文件。
 
 ## 测试说明
 

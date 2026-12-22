@@ -1,32 +1,26 @@
-# 外部依赖与 Windows 配置
+# 随包组件、下载地址和重建方法
 
-源码包只包含前端代码、测试、构建配置和文档。所有外部组件均由使用者另行取得。
+[Windows x64 安装程序](https://github.com/karash111/AudioWatermark-GUI/releases/download/v4.1.1/AudioWatermark-4.1.1-win64-setup.exe) 已包含下列音频工具。单独开发时可用 [Windows 引擎包](https://github.com/karash111/AudioWatermark-GUI/releases/download/v4.1.1/AudioWatermark-4.1.1-tools.zip)，将其中 bin 目录解压到源码根目录，保持 EXE 和 DLL 同目录。上述文件由本项目构建。
 
-## audiowmark
+[对应音频依赖源码和构建脚本](https://github.com/karash111/AudioWatermark-GUI/releases/download/v4.1.1/AudioWatermark-4.1.1-sources.zip) 与 [前端源码](https://github.com/karash111/AudioWatermark-GUI/archive/refs/tags/v4.1.1.zip) 均可免费下载。许可证副本见安装目录 LICENSE、licenses 及各源码包内的 COPYING、LICENSE 和版权声明。各组件保留各自的许可和作者署名。
 
-水印算法和命令行引擎由 Stefan Westerfeld 及上游贡献者开发。参考 [0.6.5 源码](https://github.com/swesterfeld/audiowmark/tree/0.6.5)、[命令行程序的许可声明](https://github.com/swesterfeld/audiowmark/blob/0.6.5/src/audiowmark.cc)（GPL-3.0-or-later）及 [COPYING](https://github.com/swesterfeld/audiowmark/blob/0.6.5/COPYING)。
+## 音频程序
 
-1. 在上游 0.6.5 版本的说明中找到 [Windows/Cygwin 编译章节](https://github.com/swesterfeld/audiowmark/tree/0.6.5#compiling-from-source-on-windowscygwin)，按其链接配置 Cygwin、编译工具和依赖。Windows 属于上游非正式支持平台。
-2. 在 Cygwin 中检出指定版本。Git 源码通常需要先运行 ./autogen.sh，再按上游指引运行 ./configure 和 make。构建后可用 cygcheck 检查可执行文件依赖的 DLL。
-3. 将编译出的 audiowmark.exe 和对应运行库放入本地 bin 目录。不要把任意来源的同名 DLL 混用。添加下面的 FFmpeg 后再运行完整测试。
+- [audiowmark 0.6.5](https://github.com/swesterfeld/audiowmark/tree/0.6.5)，Stefan Westerfeld 及贡献者，[GPL-3.0-or-later](https://github.com/swesterfeld/audiowmark/blob/0.6.5/src/audiowmark.cc)。本项目以独立命令行进程调用 gen-key、add、get。Windows 编译参考[上游说明](https://github.com/swesterfeld/audiowmark/blob/0.6.5/docs/win-x64-build-guide.txt)。
+- [zita-resampler 1.11.2](https://deb.debian.org/debian/pool/main/z/zita-resampler/zita-resampler_1.11.2.orig.tar.xz)，Fons Adriaensen，GPL-3.0-or-later。编入水印工具，用于重采样。
+- [Cygwin](https://cygwin.com/) 提供运行环境。[cygwin1.dll](https://cygwin.com/licensing.html) 适用 LGPL-3.0-or-later 及其例外。FFTW、libsndfile、libgcrypt、mpg123、GCC 运行库等各有独立许可。具体 DLL 和版本、对应源码链接、SHA-512 见引擎包 licenses/Cygwin-packages.txt 与源码包 packages.txt。[Cygwin 包索引](https://cygwin.com/packages/)。
+- 本软件使用 [FFmpeg 8.0.4](https://ffmpeg.org/releases/ffmpeg-8.0.4.tar.xz)，版权归 FFmpeg 开发者所有。本构建启用 version3，按 LGPL v3 或更高版本提供，未启用 GPL、nonfree 或网络功能。参阅 [FFmpeg 许可](https://ffmpeg.org/legal.html)。这是面向音频的精简版本，不保证支持每种容器的全部编码。
+- MP3 编码采用 [LAME](https://lame.sourceforge.io/) 项目的 [libmp3lame 3.100](https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz)，LGPL，见 LAME-COPYING。可使用所附完整源码重新构建、修改或重新链接 FFmpeg 和 LAME。允许为调试这类修改进行逆向工程。
 
-本地测试引擎报告 0.6.5，帮助中还有 aclip-add 和 aclip-get 扩展命令，确切源码修订未确认。前端只调用 gen-key、add 和 get。尚未以原版源码重新编译验证，不能据此认定该本地构建与上游完全一致。
+## 桌面环境
 
-## 其他工具
+- [Python](https://www.python.org/downloads/windows/) 3.13 及 [Tcl/Tk](https://www.tcl-lang.org/)，许可见 Python-LICENSE.txt 和随附的 license.terms。
+- [tkinterdnd2 0.7.0](https://pypi.org/project/tkinterdnd2/0.7.0/) 及 [TkDND](https://github.com/petasis/tkdnd)，拖放支持，保留包装库许可和 TkDND 脚本内声明。
+- [PyInstaller](https://pyinstaller.org/en/stable/license.html) 打包程序，许可含 bootloader 分发例外，详见 pyinstaller-COPYING.txt。
+- [rclone](https://rclone.org/) 是可选网盘客户端，未随包分发。默认关闭，不影响本地使用。
 
-- [FFmpeg](https://ffmpeg.org/download.html) 用于解码、编码和合成测试音频。本地验证使用 8.1.1。请根据[官方许可说明](https://ffmpeg.org/legal.html)核对实际构建选项。将 ffmpeg.exe 和所需运行库放入同一个 bin 目录。
-- [Python 与 Tk](https://www.python.org/downloads/windows/) 用于运行前端。[tkinterdnd2](https://pypi.org/project/tkinterdnd2/) 提供文件拖放，含 TkDND 组件。
-- [rclone](https://rclone.org/) 仅在主动开启上传时使用，须自行安装并配置。
-- [PyInstaller](https://pyinstaller.org/) 仅用于本地构建。安装程序会包含 Python、Tk、拖放库和其他自动收集的文件。
+## 重建
 
-## 本机验证
-
-在项目根目录的 PowerShell 中运行以下命令。使用用户目录存放依赖时，请替换前两行的 bin 路径。
-
-~~~powershell
-.\bin\audiowmark.exe --version
-.\bin\ffmpeg.exe -version
-python -m unittest -v test_watermark
-~~~
-
-确认 test_audio 显示 ok。若显示 skipped，请检查工具位置。公开分发任何二进制前，须逐一核对实际打包组件的许可证、声明和对应源码提供要求。尤其应先确认引擎所用源码、补丁及构建脚本，不能仅根据版本号推断来源。
+1. 获取本版本前端及依赖源码。在 Windows x64 参考 .github/workflows/engines.yml，安装 Cygwin 编译依赖。依赖源码包中 installed.txt 记录版本，Cygwin 源码归档含对应补丁及 cygport 配方。将水印和重采样库的归档置于 payload/sources，使用 Cygwin Bash 运行 packaging/engine.sh。运行库收集由 packaging/runtime.py 完成。
+2. 在 Ubuntu 24.04 安装 gcc-mingw-w64-x86-64，执行 bash packaging/ffmpeg.sh。若使用本地源码，跳过脚本开头的下载命令，在 payload/sources 放置相同文件名的归档。修改依赖时请同步调整校验值。重新链接时也可在构建 LAME 后替换 libs 中的头文件和静态库，再执行 FFmpeg 部分。
+3. 合并两个 payload 目录。在干净 Windows 环境按 .github/workflows/release.yml 运行测试和打包步骤。用户可在程序关闭时替换安装目录 _internal/bin 下的兼容引擎及运行库。不要混合不同版本的 Cygwin DLL。

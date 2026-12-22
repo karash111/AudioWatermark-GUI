@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from watermark import DATA, parse_patterns, run
+from watermark import parse_patterns, run
 from pathlib import Path
 
 def install():
@@ -41,7 +41,7 @@ def install():
     header.pack_propagate(False)
     tk.Label(header, text="音频水印工具", font=("Microsoft YaHei UI", 16, "bold"),
              fg="white", bg="#2d3436").pack(side="left", padx=24, pady=18)
-    tk.Label(header, text="v4.1", font=("Microsoft YaHei UI", 10),
+    tk.Label(header, text="v4.1.1", font=("Microsoft YaHei UI", 10),
              fg="#b2bec3", bg="#2d3436").pack(side="left", pady=22)
 
     # 内容
@@ -69,7 +69,7 @@ def install():
     tk.Button(dir_frame, text="浏览...", command=browse, font=("Microsoft YaHei UI", 9),
               bg="#dfe6e9", relief="flat", padx=12).pack(side="left", padx=(8, 0))
 
-    tk.Label(body, text="音频引擎需单独配置，详见 README", font=("Microsoft YaHei UI", 8),
+    tk.Label(body, text="包含音频引擎及运行库，安装后自动验证水印读写。", font=("Microsoft YaHei UI", 8),
              fg="#999", bg="#f0f2f5").pack(anchor="w")
 
     # 选项
@@ -148,15 +148,10 @@ def install():
                         report_lines.append(f"   → 解决方案：{f['fix']}")
                 report = "\n".join(report_lines)
 
-                ask = messagebox.askyesno(
-                    "环境自检 - 发现问题",
-                    f"{report}\n\n是否忽略并继续创建快捷方式？\n（建议先解决红色问题后再运行）"
-                )
-                if not ask:
-                    install_btn.config(state="normal")
-                    progress_var.set("安装已中止（自检未通过）")
-                    return
-                progress_var.set("部分检测未通过，已跳过")
+                messagebox.showerror("安装自检失败", report)
+                install_btn.config(state="normal")
+                progress_var.set("自检失败，请检查安装目录")
+                return
             else:
                 progress_var.set(f"环境自检通过（{len(passes)} 项），正在创建快捷方式...")
             root.update()
@@ -166,6 +161,7 @@ def install():
             # 桌面快捷方式
             if desktop_var.get():
                 desktop = Path.home() / "Desktop" / "音频水印工具.lnk"
+                desktop.parent.mkdir(parents=True, exist_ok=True)
                 _create_shortcut(str(exe), str(desktop), str(target))
                 results.append("桌面快捷方式")
 
@@ -208,8 +204,6 @@ def install():
 
 def health_check(target: Path) -> list:
     tools = target / "_internal" / "bin"
-    if not tools.exists():
-        tools = DATA / "bin"
     try:
         if not (target / "AudioWatermark.exe").is_file():
             raise FileNotFoundError("缺少主程序")
@@ -245,4 +239,14 @@ $s.Save()
 
 
 if __name__ == "__main__":
-    install()
+    if sys.argv[1:] == ["--verify-bundle"]:
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "音频测试 Audio"
+            shutil.copytree(Path(sys._MEIPASS) / "AudioWatermark", target)
+            if any(row["status"] != "pass" for row in health_check(target)):
+                sys.exit(2)
+            env = dict(os.environ, LOCALAPPDATA=td, PYINSTALLER_RESET_ENVIRONMENT="1")
+            subprocess.run([str(target / "AudioWatermark.exe"), "--self-test"],
+                           cwd=target, env=env, check=True, timeout=180)
+    else:
+        install()
