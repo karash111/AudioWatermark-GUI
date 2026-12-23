@@ -1,3 +1,32 @@
+## English overview
+
+**AudioWatermark-GUI** is the open-source Windows GUI for **audiowmark**.
+It batch-embeds a unique 128-bit watermark into each audio file from a
+UTF-8 name list, verifies every output by reading the watermark back,
+and exports WAV / MP3 / FLAC. It supports layered ZIP packaging and
+optional rclone upload.
+
+**Keywords:** audio watermarking, audio watermark GUI, audiowmark GUI,
+batch audio watermarking, Windows desktop app, 128-bit watermark,
+watermark detection, copyright protection, content provenance.
+
+### What it is not
+
+- Not a DRM system.
+- Not an AI-generated-audio detector.
+- It does not preserve the input's metadata: the FFmpeg decode step
+  strips metadata.
+
+### FAQ
+
+**Does it require audiowmark?** The installer bundles it; source runs
+need `audiowmark` and `ffmpeg` in `bin/` or the configured directory.
+
+**Can I embed an arbitrary 32-hex payload or HMAC?** No. The GUI maps
+each name (GBK, max 16 bytes) to a 16-byte watermark message. Use the
+audiowmark CLI directly for arbitrary HMAC/random 128-bit payloads.
+
+**Does it work on Linux?** No, the GUI is Windows x64 only.
 # Audio Watermark GUI
 
 Windows 桌面前端与批处理工具 · v4.1.1 · [GPL-3.0-or-later](LICENSE)
